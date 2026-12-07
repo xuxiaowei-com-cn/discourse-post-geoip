@@ -12,6 +12,7 @@
 - 站点设置可分别关闭部分 IP、归属地的显示；可调整掩码保留的段数；私信默认也记录并显示。
 - 可配置多个请求头（如 CDN 写入的 `CF-Connecting-IP`），把它们的值一并存入记录表的 `request_headers` 字段。
 - 同时记录发帖请求的 User-Agent 与 Referer。
+- 发帖触发审核时（如新用户/基本用户达到 `approve_post_count`、命中需审核的敏感词、分类要求审核等），帖子会先进入审核队列，审核通过后才真正创建。插件会把发帖人当时的 IP、请求头、User-Agent、Referer 暂存在审核记录中，审核通过后仍按发帖人的请求写入记录，不会记录成审核人的 IP。
 - 点击用户头像打开的用户卡片中，显示用户表 `users.ip_address` 对应 IP 的部分 IP 与归属地。
 - 用户主页（`/u/<username>` 及其 summary 等标签页）同样显示部分 IP 与归属地。
 - 删除帖子时默认保留 IP 记录；可在设置中改为同步删除。
@@ -167,11 +168,15 @@ ORDER BY created_at DESC;
 - 删除帖子默认保留 IP 记录；如需同步删除，请打开 `discourse_post_geoip_delete_on_post_destroy`。
 - 用户卡片与用户主页使用 `users.ip_address`（Discourse 记录的用户 IP），同样只输出掩码和归属地，并受上述开关控制。
 - `request_headers`、`user_agent`、`referer` 都可能包含敏感信息，且由客户端提供、可被伪造或为空；这些字段仅保存在服务端数据库，不会下发给客户端。
+- 等待审核的帖子会把发帖请求信息暂存在审核记录（`reviewables.payload`）中，审核通过后写入 IP 记录；该字段不在审核接口的返回内容里，同样不会下发给客户端。
 
 ## 开发
 
-纯 Ruby 掩码逻辑的单元测试：
+在 Discourse 源码目录中运行本插件的测试（需要可用的测试数据库）：
 
 ```bash
-bundle exec rspec plugins/discourse-post-geoip/spec/lib/discourse_post_geoip/ip_mask_spec.rb
+bundle exec rspec plugins/discourse-post-geoip/spec
 ```
+
+`spec/requests/discourse_post_geoip/queued_posts_spec.rb` 覆盖「发帖进入审核队列、审核通过后记录发帖人 IP」的完整流程。
+

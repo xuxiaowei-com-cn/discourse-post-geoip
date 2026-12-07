@@ -2,32 +2,16 @@
 
 module DiscoursePostGeoip
   # Reads the request headers listed in the
-  # discourse_post_geoip_request_headers site setting and keeps their values
-  # for the duration of the request, so the post_created hook can persist them.
+  # discourse_post_geoip_request_headers site setting. The values are captured
+  # with the rest of the request by RequestContext, so the post_created hook can
+  # persist them.
   #
   # The values are stored in the database only and are never serialized to the
   # client.
   module RequestHeaders
-    STORE_KEY = :discourse_post_geoip_request_headers
     NAME_PATTERN = /\A[A-Za-z0-9_-]+\z/
 
     module_function
-
-    # Never raises: reading headers must not be able to break posting.
-    def capture(request)
-      Thread.current[STORE_KEY] = read(request)
-    rescue StandardError => e
-      Thread.current[STORE_KEY] = nil
-      report(e)
-    end
-
-    def current
-      Thread.current[STORE_KEY]
-    end
-
-    def clear
-      Thread.current[STORE_KEY] = nil
-    end
 
     # Returns { "CF-Connecting-IP" => ["203.0.113.5"] } with the configured
     # headers that are present in the request, or nil when there is none.
@@ -88,15 +72,6 @@ module DiscoursePostGeoip
       else
         [value.to_s.strip].reject(&:blank?)
       end
-    end
-
-    def report(error)
-      Discourse.warn_exception(
-        error,
-        message: "discourse-post-geoip could not read the configured request headers",
-      )
-    rescue StandardError
-      nil
     end
   end
 end

@@ -16,7 +16,9 @@ end
 require_relative "lib/discourse_post_geoip/ip_mask"
 require_relative "lib/discourse_post_geoip/location"
 require_relative "lib/discourse_post_geoip/request_headers"
+require_relative "lib/discourse_post_geoip/request_context"
 require_relative "lib/discourse_post_geoip/recorder"
+require_relative "lib/discourse_post_geoip/queued_post"
 require_relative "lib/discourse_post_geoip/payload"
 require_relative "lib/discourse_post_geoip/posts_controller_extension"
 
@@ -47,22 +49,36 @@ after_initialize do
     ).call
   end
 
-  # The request itself is only reachable from the controller, so the values of
-  # the configured headers are captured there and kept for the duration of the
-  # request.
+  # The request itself is only reachable from the controller, so the IP address,
+  # User-Agent, Referer and the configured headers are captured there and kept
+  # for the duration of the request.
   reloadable_patch do
     ::PostsController.prepend(DiscoursePostGeoip::PostsControllerExtension)
   end
 
+  # A post that needs approval is not created in the author's request. Keep the
+  # captured request context on the reviewable so it is still available when the
+  # post is created on approval (see QueuedPost).
+  on(:reviewable_created) do |reviewable|
+    DiscoursePostGeoip::QueuedPost.store(reviewable)
+  end
+
   # PostCreator passes the request IP in its options (posts_controller,
   # PostCreator#create), so it is available here before it is discarded.
+  #
+  # For a post that was approved from the review queue, the options are the
+  # stored reviewable payload instead: the IP address and the request headers
+  # are read from the context that was captured in the author's request.
   on(:post_created) do |post, opts, _user|
+    queued_context = DiscoursePostGeoip::RequestContext.from_options(opts)
+    context = queued_context || DiscoursePostGeoip::RequestContext.current
+
     DiscoursePostGeoip::Recorder.record(
       post,
-      opts[:ip_address],
-      request_headers: DiscoursePostGeoip::RequestHeaders.current,
-      user_agent: opts[:user_agent],
-      referer: opts[:referrer],
+      opts[:ip_address].presence || queued_context&.dig("ip_address"),
+      request_headers: context&.dig("request_headers"),
+      user_agent: opts[:user_agent].presence || context&.dig("user_agent"),
+      referer: opts[:referrer].presence || context&.dig("referer"),
     )
   end
 

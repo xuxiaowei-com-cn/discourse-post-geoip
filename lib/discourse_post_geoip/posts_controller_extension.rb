@@ -1,14 +1,16 @@
 # frozen_string_literal: true
 
 module DiscoursePostGeoip
-  # Captures the configured request headers before the post is created, so the
-  # post_created hook can store their values on the record.
+  # Captures the values that are only reachable from the request: the IP
+  # address, User-Agent, Referer and the configured request headers. They are
+  # used by the post_created hook, and kept on the reviewable when the post is
+  # held for approval (see QueuedPost).
   module PostsControllerExtension
     def create
-      DiscoursePostGeoip::RequestHeaders.capture(request)
+      DiscoursePostGeoip::RequestContext.capture(request)
       super
     ensure
-      DiscoursePostGeoip::RequestHeaders.clear
+      DiscoursePostGeoip::RequestContext.clear
     end
   end
 end
