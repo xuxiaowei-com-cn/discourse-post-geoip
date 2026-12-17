@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe "Posts held for approval" do
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
   fab!(:admin)
-  fab!(:topic)
+  fab!(:topic, :topic_with_op)
 
   before do
     SiteSetting.discourse_post_geoip_enabled = true
@@ -108,7 +108,7 @@ RSpec.describe "Posts held for approval" do
       create_post_request
 
       expect(response.status).to eq(200)
-      expect(response.parsed_body["action"]).to eq("create_post")
+      expect(response.parsed_body["post_number"]).to eq(2)
 
       created_post = Post.find_by!(topic_id: topic.id, user_id: user.id)
       record = created_post.discourse_post_geoip_record

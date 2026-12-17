@@ -31,3 +31,30 @@ module DiscoursePostGeoip
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_post_geoip_records
+#
+#  id              :bigint           not null, primary key
+#  city            :string
+#  country         :string
+#  geolocated_ip   :inet
+#  ip_address      :inet             not null
+#  post_number     :integer
+#  referer         :text
+#  region          :string
+#  request_headers :jsonb
+#  user_agent      :text
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#  post_id         :integer          not null
+#  topic_id        :integer          not null
+#  user_id         :integer
+#
+# Indexes
+#
+#  index_discourse_post_geoip_records_on_post_id   (post_id) UNIQUE
+#  index_discourse_post_geoip_records_on_topic_id  (topic_id)
+#  index_discourse_post_geoip_records_on_user_id   (user_id)
+#
