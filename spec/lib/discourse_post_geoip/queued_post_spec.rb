@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe DiscoursePostGeoip::QueuedPost do
-  fab!(:user) { Fabricate(:user) }
+  fab!(:user)
 
   before do
     SiteSetting.discourse_post_geoip_enabled = true

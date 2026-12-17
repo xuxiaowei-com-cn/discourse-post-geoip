@@ -4,8 +4,8 @@ require "rails_helper"
 
 RSpec.describe "Posts held for approval" do
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
-  fab!(:admin) { Fabricate(:admin) }
-  fab!(:topic) { Fabricate(:topic) }
+  fab!(:admin)
+  fab!(:topic)
 
   before do
     SiteSetting.discourse_post_geoip_enabled = true

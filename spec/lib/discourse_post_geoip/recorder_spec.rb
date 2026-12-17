@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe DiscoursePostGeoip::Recorder do
-  fab!(:topic) { Fabricate(:topic) }
+  fab!(:topic)
   fab!(:post) { Fabricate(:post, topic: topic, post_number: 1) }
 
   before do
